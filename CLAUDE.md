@@ -38,8 +38,24 @@ To run tests in this project:
 - The project uses Jest for testing
 - Do not use extraneous local variables
 - Do not use boilerplate comments that describe "what" the code is doing, only use comments to explain "why" or rationale
-- Test assertions should use `toMatchEntity` as much as possible
-- Never use `expect.objectContaining`, `toContain`, or `not.toContain`; use `toMatchObject` instead
-- For DB row assertions, use `toMatchObject` on the whole array instead of per-row `length` checks, e.g. `expect(rows).toMatchObject([{ publisher_id: null }, { publisher_id: 1 }])`
-- Use tagged ids for `em.load`/`em.loadAll` calls, e.g. `em.load(Author, "a:1")` not `em.load(Author, "1")`
 - Put helper/private functions at the bottom of the file, exported/public functions at the top
+
+## Testing Conventions
+
+- Use `toMatchEntity` for all entity assertions (not `toEqual`, `toContain`, or `expect.objectContaining`)
+- For DB row assertions, use `toMatchObject` on the whole array instead of per-row `length` checks, e.g. `expect(rows).toMatchObject([{ publisher_id: null }, { publisher_id: 1 }])`
+- Use `#` tagged IDs in factory/test setup: `newAuthor(em, { is: "a#1" })`, `newBook(em, { author: "a#1" })`
+- Use `:` tagged IDs for persisted entity loads: `em.load(Author, "a:1")`
+
+## TypeScript Conventions
+
+- Use discriminated unions with a `kind` string literal discriminator for variant types (not a single interface with a union string field)
+- Use `#` private fields for all private class members (not TypeScript `private` keyword or `_` prefix)
+- Use state machine pattern for complex relation lifecycle: extract distinct states into explicit state classes that implement the same interface, instead of multiple optional arrays and boolean flags
+- Use named function expressions in `.catch()` handlers for readable stack traces, e.g. `.catch(function load(err) { ... })`
+
+## Performance
+
+- Prefer `loadAll` batch operations over `Promise.all` wrapping individual `load` calls
+- Pre-compute derived values (column names, offsets) outside hot loops rather than recalculating per iteration
+- Use `for...of` or `for (let i = 0; ...)` loops over `Array.map`/`Object.fromEntries` in hot paths
